@@ -1,5 +1,6 @@
 import { useAuthStore } from "@/stores/auth";
 import { globalStore } from "@/stores/globalStore";
+import { holdTicketRoom, releaseTicketRoom } from "@/tatva/ticketRooms"; // TATVA
 import { reactive, ref, watch } from "vue";
 
 const currentViewers = reactive<Record<string, string[]> | null>({});
@@ -22,6 +23,7 @@ export function useActiveViewers(ticketId: string) {
   };
   const startViewing = (_ticketId: string) => {
     $socket.emit("view_ticket", _ticketId);
+    holdTicketRoom(_ticketId); // TATVA: re-joined after a reconnect (tatva/ticketRooms.ts)
     window.addEventListener("beforeunload", () =>
       handleBeforeUnload(_ticketId)
     );
@@ -29,6 +31,7 @@ export function useActiveViewers(ticketId: string) {
 
   const stopViewing = (_ticketId: string) => {
     $socket.emit("stop_view_ticket", _ticketId);
+    releaseTicketRoom(_ticketId); // TATVA
 
     window.removeEventListener("beforeunload", () =>
       handleBeforeUnload(_ticketId)

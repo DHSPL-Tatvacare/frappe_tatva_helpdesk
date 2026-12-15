@@ -9,6 +9,7 @@
 import { Dialogs } from "@/components/dialogs";
 import { useConfigStore } from "@/stores/config";
 import { globalStore } from "@/stores/globalStore";
+import { startTicketRooms } from "@/tatva/ticketRooms"; // TATVA
 import { useFavicon } from "@vueuse/core";
 import {
   call,
@@ -48,6 +49,7 @@ onMounted(() => {
   });
   // TATVA: presence — tatva_connect serves the ONE client file and its thresholds (none for a portal customer), and it reports over the app's socket; without tatva_connect the call fails and nothing runs.
   const { $socket } = globalStore();
+  startTicketRooms($socket); // TATVA: an open ticket stays live after a reconnect, and the socket never stops retrying
   call("tatva_connect.presence.client")
     .then(
       (c) =>
