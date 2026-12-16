@@ -16,7 +16,8 @@ def before_insert(doc, method: str | None = None):
     """The insert path ignores permissions, so the write gate has to live here."""
     if doc.reference_doctype != "HD Ticket" or doc.comment_type != "Comment":
         return
-    if not is_agent():
+    # TATVA: the partner API has already authorised its caller for this ticket, and says so with a server-side flag
+    if not is_agent() and not doc.flags.ticket_comment_authorised:
         frappe.throw(
             _("You are not permitted to add a comment"), frappe.PermissionError
         )

@@ -62,6 +62,7 @@ install the app from the `prod` branch through `apps.json` in `frappe_tatva_conn
 | `desk/src/components/view-controls/QuickFilterField.vue` | A Link field with a `link_query` uses `components/frappe-ui/Link.vue` with that query | The framework Link cannot send a query; the quick filter offers each label once |
 | `desk/src/components/command-palette/CommandPalette.vue` | `watch(depth)` also sets the list's `scrollTop` to 0 | A drill-down opened from a scrolled list kept the old scroll, so its first rows sat above the fold |
 | `desk/src/components/command-palette/CommandPalette.vue` | `watch(groups)` follows only a row the person chose, and `watch(query)` forgets it | Late ticket hits landed above "Search for…", which was remembered just because it was first while typing, so Enter ran advanced search instead of opening the ticket found |
+| `helpdesk/extends/comment.py` | A comment carrying the server-side flag `ticket_comment_authorised` is accepted from a non-agent | The partner API checks its caller and the ticket's line first; upstream refused every partner comment |
 
 ## Upstream files we removed
 
