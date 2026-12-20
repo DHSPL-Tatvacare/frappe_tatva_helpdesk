@@ -111,3 +111,5 @@ New code goes in `desk/src/tatva/` and is listed here when it is added.
 
 Upstream's `.gitignore` lists `CLAUDE.md`, so ours is tracked with `git add -f CLAUDE.md`. The ignore line
 stays as upstream has it.
+
+Our `.gitignore` adds `.idea/` under a `TATVA:` line at its end, so JetBrains IDE project files stay local.
