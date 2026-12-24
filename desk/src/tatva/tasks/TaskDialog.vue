@@ -2,6 +2,18 @@
 <template>
   <DefineBody>
     <div class="flex flex-col gap-4">
+      <RouterLink
+        v-if="ticketTitle"
+        class="flex min-h-7 items-center gap-1.5 text-base text-ink-gray-7 hover:text-ink-gray-9 max-sm:min-h-11"
+        :to="{
+          name: 'TicketAgent',
+          params: { ticketId },
+          hash: `#${ticketTasksTab().value}`,
+        }"
+      >
+        <span class="min-w-0 truncate">#{{ ticketId }} {{ ticketTitle }}</span>
+        <ArrowUpRightIcon class="size-4 shrink-0 text-ink-gray-5" />
+      </RouterLink>
       <Combobox
         v-model="values.task_type"
         trigger="button"
@@ -35,6 +47,15 @@
         :placeholder="__('Select an agent')"
         :options="agentOptions"
         :loading="agentStore.agents.list.loading"
+      />
+      <Combobox
+        v-if="task"
+        v-model="values.status"
+        trigger="button"
+        variant="outline"
+        required
+        :label="__('Status')"
+        :options="statusOptions"
       />
       <Textarea
         v-model="values.notes"
@@ -75,7 +96,6 @@
 
 <script setup lang="ts">
 import { useScreenSize } from "@/composables/screen";
-import { useTicket } from "@/composables/useTicket";
 import { useAgentStore } from "@/stores/agent";
 import { useAuthStore } from "@/stores/auth";
 import { __ } from "@/translation";
@@ -93,16 +113,27 @@ import {
   Textarea,
 } from "frappe-ui";
 import { computed, reactive, ref, watch } from "vue";
+import ArrowUpRightIcon from "~icons/lucide/arrow-up-right";
 import {
+  CANCELED,
+  DONE,
   errorOf,
   firstPick,
+  OPEN,
   TASK,
   TASK_TYPE,
+  ticketTasksTab,
   toPicker,
   type TicketTask,
 } from "./ticketTasks";
 
-const props = defineProps<{ ticketId: string; task: TicketTask | null }>();
+// `typeFilters` is the server's own answer for the ticket's line (ticket_pickers); `ticketTitle` shows a link to the ticket, for a page outside it.
+const props = defineProps<{
+  ticketId: string;
+  task: TicketTask | null;
+  typeFilters?: unknown;
+  ticketTitle?: string;
+}>();
 const emit = defineEmits<{ saved: [] }>();
 const open = defineModel<boolean>("open", { default: false });
 
@@ -113,7 +144,6 @@ const { isMobileView } = useScreenSize();
 
 const agentStore = useAgentStore();
 const authStore = useAuthStore();
-const pickers = computed(() => useTicket(props.ticketId).pickers.data);
 
 const title = computed(() => (props.task ? __("Edit task") : __("New task")));
 const values = reactive({
@@ -121,7 +151,12 @@ const values = reactive({
   due_date: "",
   assigned_to: null as string | null,
   notes: "",
+  status: OPEN,
 });
+const statusOptions = [OPEN, DONE, CANCELED].map((value) => ({
+  label: __(value),
+  value,
+}));
 const saving = ref(false);
 const error = ref("");
 
@@ -161,7 +196,13 @@ const agentOptions = computed(() =>
 );
 
 const ready = computed(
-  () => !!(values.task_type && values.due_date && values.assigned_to)
+  () =>
+    !!(
+      values.task_type &&
+      values.due_date &&
+      values.assigned_to &&
+      values.status
+    )
 );
 
 function pickDue(stored: string) {
@@ -176,6 +217,7 @@ function fill() {
   values.due_date = task?.due_date || "";
   values.assigned_to = task?.assigned_to || null;
   values.notes = task?.notes || "";
+  values.status = task?.status || OPEN;
 }
 
 watch(
@@ -202,7 +244,7 @@ watch(
 );
 // Keyed on content: the ticket's pickers reload on every save, mostly with the same filters.
 watch(
-  [open, () => JSON.stringify(pickers.value?.task_type)],
+  [open, () => JSON.stringify(props.typeFilters)],
   ([isOpen, filters]) => {
     if (!isOpen || !filters) return;
     types.update({ filters: JSON.parse(filters) });

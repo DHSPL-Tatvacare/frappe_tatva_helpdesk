@@ -118,8 +118,8 @@ install the app from the `prod` branch through `apps.json` in `frappe_tatva_conn
 | `desk/src/tatva/record_actions/RecordActionLinks.vue` | A record's links as sidebar sections, each card read live (key, status, title, owner, priority, updated) |
 | `desk/src/tatva/tasks/ticketTasks.ts` | What the Tasks tab, its dialog and the Tasks page share: the doctypes, a listed task's shape, and a due time between the site's zone and the agent's |
 | `desk/src/tatva/tasks/TicketTasks.vue` | A ticket's Tasks tab: open tasks by due date, then finished ones; Done in one tap, and edit, cancel, reopen and delete from a menu |
-| `desk/src/tatva/tasks/TaskDialog.vue` | One task's form, a dialog on desktop and a bottom sheet on a phone; its types are the ones the server offers for the ticket's business line |
-| `desk/src/tatva/tasks/Tasks.vue` | The Tasks page: every ticket task the agent may see, on Helpdesk's own `ListViewBuilder`; a click opens its ticket's Tasks tab |
+| `desk/src/tatva/tasks/TaskDialog.vue` | One task's form (with its status once saved), a dialog on desktop and a bottom sheet on a phone; its types are the ones the server offers for the ticket's business line |
+| `desk/src/tatva/tasks/Tasks.vue` | The Tasks page: every ticket task the agent may see, on Helpdesk's own `ListViewBuilder`; a click opens the task in `TaskDialog.vue`, which links to its ticket |
 | `desk/src/tatva/notifications/push.ts` | Helpdesk's hold on the ONE push layer tatva_connect serves (`public/js/push.js`), the same file the CRM loads; names no Firebase |
 | `desk/src/tatva/notifications/notificationSettings.ts` | The agent's notification settings, one resource the settings page and push share |
 | `desk/src/tatva/notifications/NotificationPreferences.vue` | The channels, this device's push, each notice against bell, email and push, and the reminder times |

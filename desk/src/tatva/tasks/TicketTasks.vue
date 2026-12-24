@@ -121,6 +121,7 @@
       v-model:open="dialogOpen"
       :ticket-id="ticketId"
       :task="editing"
+      :type-filters="pickers?.task_type"
       @saved="tasks.reload()"
     />
   </div>
@@ -129,6 +130,7 @@
 <script setup lang="ts">
 import EmptyState from "@/components/EmptyState.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
+import { useTicket } from "@/composables/useTicket";
 import { globalStore } from "@/stores/globalStore";
 import { useUserStore } from "@/stores/user";
 import { __ } from "@/translation";
@@ -158,6 +160,7 @@ import {
 
 const props = defineProps<{ ticketId: string }>();
 
+const pickers = computed(() => useTicket(props.ticketId).pickers.data);
 const { $dialog } = globalStore();
 const { getUser } = useUserStore();
 

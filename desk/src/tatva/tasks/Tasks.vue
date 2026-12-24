@@ -1,4 +1,4 @@
-<!-- Every ticket task the agent may see, on Helpdesk's own list page as Call Logs is; a click opens its ticket's Tasks tab. -->
+<!-- Every ticket task the agent may see, on Helpdesk's own list page as Call Logs is; a click opens the task here, as a call log's does. -->
 <template>
   <div class="flex flex-col">
     <LayoutHeader>
@@ -11,6 +11,16 @@
       :options="options"
       @row-click="openTask"
     />
+    <TaskDialog
+      v-if="editing"
+      :key="editing.name"
+      v-model:open="dialogOpen"
+      :ticket-id="editing.ticket"
+      :ticket-title="titleOf('HD Ticket', editing.ticket)"
+      :task="editing"
+      :type-filters="typeFilters"
+      @saved="listViewRef?.reload()"
+    />
   </div>
 </template>
 
@@ -19,16 +29,13 @@ import { LayoutHeader, ListViewBuilder } from "@/components";
 import { useUserStore } from "@/stores/user";
 import { cellText } from "@/tatva/listTitles";
 import { __ } from "@/translation";
-import { useNow } from "@vueuse/core";
-import { Avatar, Badge, usePageMeta } from "frappe-ui";
-import { computed, h, ref } from "vue";
-import { useRouter } from "vue-router";
+import { Avatar, Badge, call, toast, usePageMeta } from "frappe-ui";
+import { computed, h, nextTick, ref } from "vue";
 import TaskIcon from "~icons/lucide/list-checks";
-import { at, DONE, isOverdue, TASK, TASK_TYPE } from "./ticketTasks";
+import TaskDialog from "./TaskDialog.vue";
+import { at, errorOf, TASK, TASK_TYPE, type TicketTask } from "./ticketTasks";
 
-const router = useRouter();
 const { getUser } = useUserStore();
-const now = useNow({ interval: 60_000 });
 const listViewRef = ref<any>(null);
 
 const titleOf = (doctype: string, value: string) =>
@@ -38,7 +45,7 @@ const titleOf = (doctype: string, value: string) =>
     value
   );
 const text = (value: unknown) =>
-  h("span", { class: "truncate text-base" }, String(value ?? ""));
+  h("span", { class: "truncate flex-1 text-base" }, String(value ?? ""));
 
 const options = computed(() => ({
   doctype: TASK,
@@ -52,18 +59,13 @@ const options = computed(() => ({
   columnConfig: {
     task_type: { custom: ({ item }: any) => text(titleOf(TASK_TYPE, item)) },
     ticket: { custom: ({ item }: any) => text(titleOf("HD Ticket", item)) },
-    due_date: {
-      custom: ({ row, item }: any) =>
-        h("div", { class: "flex min-w-0 items-center gap-2" }, [
-          text(item && at(item)),
-          isOverdue(row, now.value)
-            ? h(Badge, { theme: "red", label: __("Overdue") })
-            : null,
-        ]),
-    },
-    status: {
-      custom: ({ item }: any) =>
-        h(Badge, { label: __(item), theme: item === DONE ? "green" : "gray" }),
+    due_date: { custom: ({ item }: any) => text(item && at(item)) },
+    // The server's derived Task Status, in the colour it declares.
+    due_state: {
+      custom: ({ column, item }: any) =>
+        item
+          ? h(Badge, { label: __(item), theme: column.themes?.[item] })
+          : null,
     },
     assigned_to: {
       prefix: ({ row }: any) =>
@@ -78,16 +80,26 @@ const options = computed(() => ({
   },
 }));
 
-function openTask(name: string) {
+const editing = ref<(TicketTask & { ticket: string }) | null>(null);
+const dialogOpen = ref(false);
+const typeFilters = ref<unknown>();
+async function openTask(name: string) {
   const row = listViewRef.value?.list?.data?.data?.find(
     (task: { name: string }) => task.name === name
   );
   if (!row) return;
-  router.push({
-    name: "TicketAgent",
-    params: { ticketId: row.ticket },
-    hash: "#tasks",
-  });
+  typeFilters.value = undefined;
+  editing.value = { ...row, type_label: titleOf(TASK_TYPE, row.task_type) };
+  await nextTick();
+  dialogOpen.value = true;
+  // Only this ticket's pickers: `useTicket` would load the whole ticket.
+  call("tatva_connect.helpdesk.pickers.ticket_pickers", { name: row.ticket })
+    .then((pickers: { task_type: unknown }) => {
+      if (editing.value?.name === name) typeFilters.value = pickers.task_type;
+    })
+    .catch((e: unknown) =>
+      toast.error(errorOf(e, __("Could not load task types")))
+    );
 }
 
 usePageMeta(() => ({ title: __("Tasks") }));
