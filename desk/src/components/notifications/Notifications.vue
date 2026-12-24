@@ -10,25 +10,26 @@
       'inset-inline-start': sidebarStore.width,
     }"
   >
-    <NotificationPanel
-      v-bind="controller"
-      @mark-as-read="handleNotificationClick"
-      @mark-all-as-read="controller.markAllAsRead"
-      @load-more="controller.loadMore"
-      @close="notificationStore.toggle()"
-    >
-      <template #header="{ markAllAsRead, close }">
-        <div class="flex items-center gap-2 px-4 py-2 pt-4">
-          <span class="text-md font-medium mr-auto">
-            {{ __("Notifications") }}
-          </span>
+    <!-- TATVA: the CRM bell's header and body, over this app's own store -->
+    <div class="flex h-full flex-col">
+      <div
+        class="flex items-center gap-2 border-b border-outline-gray-1 px-4 py-2.5"
+      >
+        <span class="text-md font-medium">{{ __("Notifications") }}</span>
+        <Badge
+          v-if="controller.unreadCount"
+          :label="String(controller.unreadCount)"
+          theme="blue"
+        />
+        <div class="ms-auto flex gap-1">
           <Button
+            v-if="controller.unreadCount"
             variant="ghost"
             size="sm"
-            :tooltip="__('Mark all as read')"
-            :aria-label="__('Mark all as read')"
+            :tooltip="unreadOnly ? __('Clear all') : __('Mark all as read')"
+            :aria-label="unreadOnly ? __('Clear all') : __('Mark all as read')"
             :icon="LucideCheckCheck"
-            @click="markAllAsRead"
+            @click="controller.markAllAsRead()"
           />
           <Button
             variant="ghost"
@@ -36,12 +37,12 @@
             :tooltip="__('Close')"
             :aria-label="__('Close')"
             :icon="LucideX"
-            @click="close"
+            @click="notificationStore.toggle()"
           />
         </div>
-        <NotificationFilters />
-      </template>
-    </NotificationPanel>
+      </div>
+      <NotificationList />
+    </div>
   </span>
 </template>
 
@@ -49,19 +50,17 @@
 import { useNotificationStore } from "@/stores/notification";
 import { useSidebarStore } from "@/stores/sidebar";
 import { __ } from "@/translation";
-import { NotificationLog, NotificationPanel } from "@framework/ui";
 import { onClickOutside, useEventListener } from "@vueuse/core";
-import { Button } from "frappe-ui";
+import { Badge, Button } from "frappe-ui";
 import { ref } from "vue";
-import { useRouter } from "vue-router";
 import LucideCheckCheck from "~icons/lucide/check-check";
 import LucideX from "~icons/lucide/x";
-import NotificationFilters from "./NotificationFilters.vue";
+import NotificationList from "@/tatva/notifications/NotificationList.vue"; // TATVA
+import { unreadOnly } from "@/tatva/notifications/tray"; // TATVA
 
 const notificationStore = useNotificationStore();
 const controller = notificationStore.controller;
 const sidebarStore = useSidebarStore();
-const router = useRouter();
 const target = ref(null);
 
 // An open menu makes the page inert, so its dismiss click lands outside the
@@ -86,13 +85,6 @@ onClickOutside(
     ignore: ["#notifications-btn"],
   }
 );
-
-function handleNotificationClick(n: NotificationLog) {
-  controller.markAsRead(n.name);
-  const route = notificationStore.routeFor(n);
-  notificationStore.toggle();
-  if (route) router.push(route);
-}
 </script>
 <style lang="css">
 [dir="rtl"] .notifications-panel {

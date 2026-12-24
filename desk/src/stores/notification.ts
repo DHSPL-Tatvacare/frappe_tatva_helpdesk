@@ -15,6 +15,7 @@ export const useNotificationStore = defineStore("notification", () => {
     appName: "helpdesk",
     currentUser: authStore.userId,
     socket: $socket,
+    pageLength: 50, // TATVA: the CRM bell's page
   });
 
   const unread = computed(() => controller.unreadCount);

@@ -1,4 +1,5 @@
 // The agent's own notification settings: one resource the settings page and push share, over the CRM's endpoints with Helpdesk's rows.
+import { __ } from "@/translation";
 import { createResource } from "frappe-ui";
 import { ref } from "vue";
 
@@ -7,6 +8,32 @@ const APP = "helpdesk";
 
 // Whether the phone's Notifications sheet is open.
 export const notificationSheetOpen = ref(false);
+
+export type Channel = "bell" | "email" | "push";
+// What the settings show: the list, one channel, or quiet hours.
+export type Screen = "list" | Channel | "quiet";
+export const SCREEN_TITLES: Record<Screen, string> = {
+  list: __("Notifications"),
+  bell: __("Bell"),
+  email: __("Email"),
+  push: __("Push"),
+  quiet: __("Quiet hours"),
+};
+export const NOT_ON = __("Not switched on for your team");
+export const SYSTEM_OFF = __("Turn on System notifications to use this");
+// The server's own day names, in its order.
+export const QUIET_WEEK = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+export type SaveValues = (values: Record<string, unknown>) => void;
+export type SaveSetting = (row: Cell, on: boolean) => void;
 
 export interface Cell {
   fieldname: string;
@@ -31,7 +58,16 @@ export interface LeadTime {
   value: string;
   options: { label: string; value: string }[];
 }
+export interface Quiet {
+  on: boolean;
+  from: string;
+  to: string;
+  days: string[];
+  time_zone: string;
+  available: boolean;
+}
 export interface NotificationSettingsData {
+  bell: { label: string; description: string };
   master: Toggle;
   email: Toggle;
   push: Toggle & { wanted: boolean }; // wanted: across every app's notices, for the one registration this browser holds
@@ -39,6 +75,7 @@ export interface NotificationSettingsData {
   lead: LeadTime;
   moving_lead: LeadTime;
   waiting_lead: LeadTime | null;
+  quiet: Quiet;
 }
 
 export const notificationSettings = () =>

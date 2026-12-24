@@ -1,4 +1,4 @@
-<!-- The agent's notification settings: the channels, this device's push, each notice against bell, email and push, and how early reminders come; every change saves at once. -->
+<!-- The agent's notification settings, as the CRM's: the master, one line per channel and for quiet hours that opens its own screen, and the reminder times; every change saves at once. -->
 <template>
   <div v-if="!data && !settings.error" class="flex flex-col gap-4">
     <Skeleton v-for="n in 6" :key="n" class="h-9 w-full rounded" />
@@ -13,129 +13,79 @@
       :actions="[{ label: __('Try again'), onClick: () => settings.reload() }]"
     />
   </div>
-  <div v-else class="flex flex-col">
-    <section>
-      <h2 class="text-base-semibold text-ink-gray-9">
-        {{ __("Channels") }}
-      </h2>
-      <div class="mt-2 divide-y divide-outline-gray-1">
-        <ToggleRow
-          :label="data.master.label"
-          :description="
-            __('Your bell, and every email and push alert sent from it.')
-          "
-          :model-value="data.master.enabled"
-          @update:model-value="(on) => save(data!.master, on)"
-        />
-        <ToggleRow
-          :label="data.email.label"
-          :description="data.email.description"
-          :model-value="data.email.enabled"
-          :disabled="!data.master.enabled"
-          @update:model-value="(on) => save(data!.email, on)"
-        />
-        <ToggleRow
-          :label="data.push.label"
-          :description="data.push.available ? data.push.description : NOT_ON"
-          :model-value="data.push.enabled"
-          :disabled="!data.master.enabled || !data.push.available"
-          @update:model-value="(on) => save(data!.push, on)"
-        />
-        <ToggleRow
-          v-if="channelOn.push"
-          :label="__('Push on this device')"
-          :description="deviceText"
-          :model-value="pushDevice.state === 'on'"
-          :disabled="
-            ['off', 'unsupported', 'blocked', 'working'].includes(
-              pushDevice.state
-            )
-          "
-          @update:model-value="
-            (on) => (on ? enableThisDevice() : disableThisDevice())
-          "
-        />
+  <QuietHours v-else-if="screen === 'quiet'" :data="data" :save="saveValues" />
+  <NotificationChannel
+    v-else-if="screen !== 'list'"
+    :channel="screen"
+    :data="data"
+    :save-setting="saveSetting"
+  />
+  <div v-else class="flex flex-col gap-6">
+    <ToggleRow
+      :label="data.master.label"
+      :description="
+        __('Your bell, and every email and push alert sent from it.')
+      "
+      :model-value="data.master.enabled"
+      @update:model-value="(on) => saveSetting(data!.master, on)"
+    />
+
+    <section v-for="group in groups" :key="group.title">
+      <h2 class="py-2 text-sm text-ink-gray-5">{{ group.title }}</h2>
+      <div
+        class="divide-y divide-outline-gray-1 border-t border-outline-gray-1"
+      >
+        <button
+          v-for="line in group.lines"
+          :key="line.screen"
+          type="button"
+          class="flex w-full items-center justify-between gap-3 py-3 text-start"
+          :class="line.opens ? 'hover:bg-surface-gray-2' : 'cursor-default'"
+          :disabled="!line.opens"
+          @click="screen = line.screen"
+        >
+          <span
+            class="shrink-0 text-base-medium"
+            :class="line.opens ? 'text-ink-gray-8' : 'text-ink-gray-4'"
+          >
+            {{ line.label }}
+          </span>
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="truncate text-p-sm text-ink-gray-5">
+              {{ line.summary }}
+            </span>
+            <span
+              v-if="line.opens"
+              class="lucide-chevron-right size-4 shrink-0 text-ink-gray-5 rtl:rotate-180"
+              aria-hidden="true"
+            />
+          </span>
+        </button>
       </div>
     </section>
 
-    <section class="mt-8">
-      <h2 class="text-base-semibold text-ink-gray-9">
-        {{ __("Notices") }}
-      </h2>
-      <table class="mt-2 w-full">
-        <thead>
-          <tr class="border-b border-outline-gray-1">
-            <th scope="col">
-              <span class="sr-only">{{ __("Notice") }}</span>
-            </th>
-            <th
-              v-for="channel in CHANNELS"
-              :key="channel.key"
-              scope="col"
-              class="w-12 py-2 sm:w-14 text-center text-sm font-normal text-ink-gray-5"
-            >
-              {{ channel.label }}
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-outline-gray-1">
-          <tr v-for="notice in data.grid" :key="notice.type">
-            <th scope="row" class="py-3 pe-4 text-start font-normal">
-              <span class="block text-base-medium text-ink-gray-8">
-                {{ notice.label }}
-              </span>
-              <span class="mt-1 block text-p-sm text-ink-gray-6">
-                {{ notice.available ? notice.description : NOT_ON }}
-              </span>
-            </th>
-            <td v-for="channel in CHANNELS" :key="channel.key">
-              <!-- The whole cell is the target, a finger wide on a phone. -->
-              <component
-                :is="notice[channel.key] ? 'label' : 'div'"
-                class="mx-auto flex size-11 items-center justify-center sm:size-8"
-              >
-                <Checkbox
-                  v-if="notice[channel.key]"
-                  :aria-label="`${notice.label}: ${channel.label}`"
-                  :model-value="notice[channel.key]!.enabled"
-                  :disabled="!channelOn[channel.key] || !notice.available"
-                  @update:model-value="
-                    (on: boolean) => save(notice[channel.key]!, on)
-                  "
-                />
-                <Tooltip
-                  v-else-if="channel.key === 'bell'"
-                  :text="__('Always shown in your bell')"
-                >
-                  <span
-                    class="lucide-check size-4 text-ink-gray-5"
-                    role="img"
-                    :aria-label="__('Always shown in your bell')"
-                  />
-                </Tooltip>
-              </component>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section class="mt-8">
-      <h2 class="text-base-semibold text-ink-gray-9">
-        {{ __("Reminders") }}
-      </h2>
-      <div class="mt-2 divide-y divide-outline-gray-1">
+    <section>
+      <h2 class="py-2 text-sm text-ink-gray-5">{{ __("Reminders") }}</h2>
+      <div
+        class="divide-y divide-outline-gray-1 border-t border-outline-gray-1"
+      >
         <div
           v-for="reminder in reminders"
           :key="reminder.time.fieldname"
           class="flex items-center justify-between gap-4 py-3"
         >
           <div class="flex min-w-0 flex-col gap-1">
-            <span class="text-base-medium text-ink-gray-8">
+            <span
+              class="text-base-medium"
+              :class="masterOn ? 'text-ink-gray-8' : 'text-ink-gray-4'"
+            >
               {{ reminder.label }}
             </span>
-            <span class="text-p-sm text-ink-gray-6">
-              {{ reminder.hint }}
+            <span
+              class="text-p-sm"
+              :class="masterOn ? 'text-ink-gray-6' : 'text-ink-gray-4'"
+            >
+              {{ masterOn ? reminder.hint : SYSTEM_OFF }}
             </span>
           </div>
           <Select
@@ -143,9 +93,9 @@
             :aria-label="reminder.label"
             :options="reminder.time.options"
             :model-value="reminder.time.value"
-            :disabled="!data.master.enabled"
+            :disabled="!masterOn"
             @update:model-value="
-              (value: string) => save(reminder.time, value, 'value')
+              (value: string) => saveSetting(reminder.time, value, 'value')
             "
           />
         </div>
@@ -158,60 +108,91 @@
 import EmptyState from "@/components/EmptyState.vue";
 import { errorOf } from "@/tatva/tasks/ticketTasks";
 import { __ } from "@/translation";
-import { Checkbox, Select, Skeleton, toast, Tooltip } from "frappe-ui";
+import { Select, Skeleton, toast } from "frappe-ui";
 import { computed } from "vue";
 import LucideBell from "~icons/lucide/bell";
+import NotificationChannel from "./NotificationChannel.vue";
 import {
+  NOT_ON,
   notificationSettings,
+  QUIET_WEEK,
   saveRequest,
+  SYSTEM_OFF,
+  type Channel,
   type LeadTime,
   type NotificationSettingsData,
+  type Screen,
 } from "./notificationSettings";
-import { disableThisDevice, enableThisDevice, pushDevice } from "./push";
+import { pushDevice } from "./push";
+import QuietHours from "./QuietHours.vue";
 import ToggleRow from "./ToggleRow.vue";
+
+// Held by the window or sheet around it, whose title and back button follow it.
+const screen = defineModel<Screen>("screen", { required: true });
 
 const settings = notificationSettings();
 if (!settings.fetched && !settings.loading) settings.fetch();
 const data = computed(
   () => settings.data as NotificationSettingsData | undefined
 );
+const masterOn = computed(() => !!data.value?.master.enabled);
 
-const NOT_ON = __("Not switched on for your team");
-const CHANNELS = [
-  { key: "bell", label: __("Bell") },
-  { key: "email", label: __("Email") },
-  { key: "push", label: __("Push") },
-] as const;
-// A channel's ticks count only while it is on; the bell's own switch is System notifications.
-const channelOn = computed(() => {
-  const d = data.value;
-  const on = !!d?.master.enabled;
-  return {
-    bell: on,
-    email: on && !!d?.email.enabled,
-    push: on && !!d?.push.enabled && !!d?.push.available,
-  };
+// One line per screen it opens: its state in a few words, and whether it opens.
+const groups = computed(() => {
+  const { bell, email, push, quiet } = data.value!;
+  // The bell lists only the notices we write, so it opens once the team's notices are switched on.
+  const bellReady = data.value!.grid.some((row) => row.bell && row.available);
+  const line = (
+    to: Exclude<Screen, "list">,
+    label: string,
+    ready: boolean,
+    state: () => string
+  ) => ({
+    screen: to,
+    label,
+    opens: masterOn.value && ready,
+    summary: !ready ? NOT_ON : !masterOn.value ? SYSTEM_OFF : state(),
+  });
+  return [
+    {
+      title: __("Channels"),
+      lines: [
+        line("bell", bell.label, bellReady, () =>
+          __("{0} notices", [ticked("bell")])
+        ),
+        line("email", email.label, true, () =>
+          email.enabled ? __("On · {0} notices", [ticked("email")]) : __("Off")
+        ),
+        line("push", push.label, !!push.available, () => {
+          if (!push.enabled) return __("Off");
+          return pushDevice.state === "on"
+            ? __("On · this device")
+            : __("On · not on this device");
+        }),
+      ],
+    },
+    {
+      title: __("Quiet hours"),
+      lines: [
+        line("quiet", __("Quiet hours"), quiet.available, () =>
+          quiet.on
+            ? `${quiet.from} – ${quiet.to} · ${daysSummary(quiet.days)}`
+            : __("Off")
+        ),
+      ],
+    },
+  ];
 });
 
-// What each state of this browser means to the agent; push.ts keeps the state.
-const DEVICE_TEXT: Record<string, string> = {
-  off: __("Tick a notice under Push below to get alerts here."),
-  unsupported: __(
-    "This browser cannot show alerts. On iPhone, add Helpdesk to your Home Screen and open it from there."
-  ),
-  ask: __("Turn on, then Allow when your browser asks."),
-  declined: __("Off on this device. Turn on to get alerts here."),
-  blocked: __(
-    "Blocked by this browser. Allow notifications for this site in its settings, then reload."
-  ),
-  working: __("Setting up alerts on this device…"),
-  on: __("Alerts arrive here, even when Helpdesk is closed."),
-};
-const deviceText = computed(() =>
-  pushDevice.state === "failed"
-    ? __("Could not set up alerts: {0}", [pushDevice.error])
-    : DEVICE_TEXT[pushDevice.state]
-);
+const ticked = (channel: Channel) =>
+  data.value!.grid.filter((row) => row.available && row[channel]?.enabled)
+    .length;
+
+function daysSummary(days: string[]) {
+  if (days.length === 7) return __("Every day");
+  if (days.join() === QUIET_WEEK.slice(0, 5).join()) return __("Mon–Fri");
+  return days.map((d) => __(d).slice(0, 3)).join(", ");
+}
 
 const reminders = computed(() =>
   [
@@ -231,28 +212,32 @@ const reminders = computed(() =>
       time: data.value?.waiting_lead,
       label: __("Work waiting"),
       hint: __(
-        "How long work waits with nobody here to take it before you hear."
+        "How long work waits with nobody here to take it before you hear. Managers only."
       ),
     },
   ].filter((r): r is typeof r & { time: LeadTime } => !!r.time)
 );
 
-// A change shows at once; saves run in the order made, and only the last answer is applied, so a quick second change never snaps back.
+// Saves run in the order made, and only the last answer is applied, so a quick second change never snaps back.
 const saver = saveRequest();
 let queue: Promise<unknown> = Promise.resolve();
 let latest = 0;
-function save(row: any, value: unknown, key = "enabled") {
-  const before = row[key];
-  row[key] = value;
+function saveValues(values: Record<string, unknown>, undo = () => {}) {
   const turn = ++latest;
   queue = queue
-    .then(() => saver.submit({ [row.fieldname]: value }))
+    .then(() => saver.submit(values))
     .then((stored: NotificationSettingsData) => {
       if (turn === latest) settings.setData(stored);
     })
     .catch((e: unknown) => {
-      row[key] = before;
+      undo();
       toast.error(errorOf(e, __("Could not save. Try again.")));
     });
+}
+
+function saveSetting(row: any, value: unknown, key = "enabled") {
+  const before = row[key];
+  row[key] = value; // shows at once
+  saveValues({ [row.fieldname]: value }, () => (row[key] = before));
 }
 </script>

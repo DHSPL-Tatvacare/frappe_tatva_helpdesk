@@ -67,7 +67,8 @@ install the app from the `prod` branch through `apps.json` in `frappe_tatva_conn
 | `desk/src/router/index.ts` | `/tasks`, drawn by `tatva/tasks/Tasks.vue` | Same |
 | `desk/src/pages/ticket/MobileTicketAgent.vue` (2) | The same Tasks tab, last | Same on a phone |
 | `desk/src/types.ts` (2) | `TicketTab` gains `tasks` | The tab's key, which a notice's `#tasks` opens |
-| `desk/src/stores/notification.ts` | A bell row whose source is a ticket task opens its ticket at `#tasks` | A reminder lands on the task, not on the conversation |
+| `desk/src/stores/notification.ts` | A bell row whose source is a ticket task opens its ticket at `#tasks`; the feed's page is 50 | A reminder lands on the task, not on the conversation; the page is the CRM bell's |
+| `desk/src/components/notifications/Notifications.vue`, `desk/src/pages/MobileNotifications.vue` | Both draw `tatva/notifications/NotificationList.vue` in place of upstream's `NotificationPanel`; upstream's `NotificationFilters.vue` is left in place, unused | One person uses both apps, so the bell reads the same in each; upstream's type menu listed four fixed types and none of our notices |
 | `desk/src/components/Settings/settingsModal.ts` | Notifications under My settings, drawn by `tatva/notifications/NotificationSettings.vue` | An agent who never opens the CRM picks their own notices, channels and reminder times |
 | `desk/src/App.vue` (3) | `onMounted` calls `startPush` from `tatva/notifications/push.ts` | This browser registers for push once the agent wants it; a portal customer gets no push layer, and without tatva_connect the call fails and nothing runs |
 | `desk/src/stores/auth.ts` (2) | Logout first forgets this browser's push (lazy import, at most 2 s, errors caught) | A shared browser stops getting the last agent's alerts, as the CRM's logout does |
@@ -122,7 +123,10 @@ install the app from the `prod` branch through `apps.json` in `frappe_tatva_conn
 | `desk/src/tatva/tasks/Tasks.vue` | The Tasks page: every ticket task the agent may see, on Helpdesk's own `ListViewBuilder`; a click opens the task in `TaskDialog.vue`, which links to its ticket |
 | `desk/src/tatva/notifications/push.ts` | Helpdesk's hold on the ONE push layer tatva_connect serves (`public/js/push.js`), the same file the CRM loads; names no Firebase |
 | `desk/src/tatva/notifications/notificationSettings.ts` | The agent's notification settings, one resource the settings page and push share |
-| `desk/src/tatva/notifications/NotificationPreferences.vue` | The channels, this device's push, each notice against bell, email and push, and the reminder times |
+| `desk/src/tatva/notifications/NotificationPreferences.vue` | The settings as the CRM shows them: the master, a line per channel and for quiet hours that opens its own screen, the reminder times |
+| `desk/src/tatva/notifications/NotificationChannel.vue` | One channel's screen: its switch, this device for push, the notices it carries |
+| `desk/src/tatva/notifications/QuietHours.vue` | The agent's quiet hours: From, To and days |
+| `desk/src/tatva/notifications/NotificationList.vue`, `tray.ts` | The bell's body as the CRM shows it: Unread or All, a type menu with counts, day groups, Load more, over upstream's own store |
 | `desk/src/tatva/notifications/NotificationSettings.vue` | Those preferences in the settings window |
 | `desk/src/tatva/notifications/NotificationSheet.vue` | Those preferences in a bottom sheet on a phone |
 | `desk/src/tatva/notifications/ToggleRow.vue` | One labelled switch of that page |
