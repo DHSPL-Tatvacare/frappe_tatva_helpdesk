@@ -1,13 +1,15 @@
 // The bell's rows as the CRM's bell shows them: Unread or All, one type or every type, and day groups, all read over the rows Helpdesk's own store fetched.
+import { useAuthStore } from "@/stores/auth";
 import { useNotificationStore } from "@/stores/notification";
 import { __ } from "@/translation";
 import { dateFormat, htmlToText } from "@/utils";
 import type { NotificationLog } from "@framework/ui";
-import { dayjsLocal } from "frappe-ui";
+import { dayjsLocal, getCachedListResource } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 const SPA = "/helpdesk/";
+const PAGE = 50; // the CRM bell's page
 
 export interface TrayRow {
   name: string;
@@ -25,8 +27,7 @@ export interface DayGroup {
   items: TrayRow[];
 }
 
-// Shared by the panel, its header and the phone's page, so a choice holds while the app is open.
-export const unreadOnly = ref(true);
+// Shared by the panel and the phone's page, so a choice holds while the app is open.
 const typeFilter = ref<string | null>(null);
 
 function dayLabel(value: string) {
@@ -50,6 +51,7 @@ function appRoute(link?: string) {
 export function useTray() {
   const store = useNotificationStore();
   const { controller } = store;
+  const { userId } = useAuthStore();
 
   const rows = computed<TrayRow[]>(() =>
     controller.notifications.map((n: NotificationLog) => ({
@@ -63,8 +65,11 @@ export function useTray() {
       link: n.link,
     }))
   );
+  // The store asks the server for unread rows; this drops each one as it is read.
   const scoped = computed(() =>
-    unreadOnly.value ? rows.value.filter((n) => !n.read) : rows.value
+    store.readFilter === "unread"
+      ? rows.value.filter((n) => !n.read)
+      : rows.value
   );
   // Read off the rows, so a new type needs no list here.
   const typeCounts = computed(() => {
@@ -73,6 +78,19 @@ export function useTray() {
       counts.set(n.type, (counts.get(n.type) || 0) + 1);
     return [...counts].map(([type, count]) => ({ type, count }));
   });
+  // Load more grows the page and reads it again from the top, as the CRM's bell does, so rows read meanwhile never shift the next ones.
+  const feed = getCachedListResource([
+    "notification_log_feed",
+    "helpdesk",
+    userId,
+  ]);
+  const loadingMore = computed(() => !!feed?.list.loading);
+  function loadMore() {
+    if (!feed || feed.list.loading) return;
+    feed.update({ pageLength: feed.pageLength + PAGE });
+    controller.reload();
+  }
+
   // A chosen type whose last row was read gives way to every type.
   watch(typeCounts, (counts) => {
     if (typeFilter.value && !counts.some((c) => c.type === typeFilter.value))
@@ -91,5 +109,12 @@ export function useTray() {
     return out;
   });
 
-  return { controller, groups, typeCounts, typeFilter, unreadOnly };
+  return {
+    controller,
+    groups,
+    loadingMore,
+    loadMore,
+    typeCounts,
+    typeFilter,
+  };
 }

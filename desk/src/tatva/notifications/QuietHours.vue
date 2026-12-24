@@ -24,16 +24,7 @@
           class="flex min-w-0 flex-1 flex-col gap-1.5 text-p-sm text-ink-gray-6"
         >
           {{ edge.label }}
-          <!-- The phone's own time wheel in the sheet; frappe-ui's list on desktop. -->
-          <FormControl
-            v-if="isMobileView"
-            type="time"
-            :aria-label="edge.label"
-            :model-value="quiet[edge.key]"
-            @update:model-value="(value: string) => setEdge(edge, value)"
-          />
           <TimePicker
-            v-else
             :aria-label="edge.label"
             :model-value="quiet[edge.key]"
             :interval="30"
@@ -71,9 +62,8 @@
 </template>
 
 <script setup lang="ts">
-import { useScreenSize } from "@/composables/screen";
 import { __ } from "@/translation";
-import { FormControl, TimePicker } from "frappe-ui";
+import { TimePicker } from "frappe-ui";
 import { computed } from "vue";
 import {
   NOT_ON,
@@ -88,7 +78,6 @@ const props = defineProps<{
   data: NotificationSettingsData;
   save: SaveValues;
 }>();
-const { isMobileView } = useScreenSize();
 
 const EDGES = [
   { key: "from", field: "quiet_from", label: __("From") },

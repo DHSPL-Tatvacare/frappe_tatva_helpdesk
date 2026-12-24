@@ -4,7 +4,7 @@
     <div
       class="flex items-center justify-between gap-2 border-b border-outline-gray-1 px-4 py-2.5"
     >
-      <TabButtons v-model="readState" :options="READ_STATES" />
+      <TabButtons v-model="store.readFilter" :options="READ_STATES" />
       <Dropdown v-if="typeCounts.length > 1" :options="typeOptions" align="end">
         <Button
           variant="ghost"
@@ -14,7 +14,10 @@
         />
       </Dropdown>
     </div>
-    <div v-if="groups.length" class="min-h-0 flex-1 overflow-auto text-base">
+    <div
+      v-if="groups.length || olderUnread"
+      class="min-h-0 flex-1 overflow-auto text-base"
+    >
       <div v-for="group in groups" :key="group.key">
         <div
           class="sticky top-0 z-10 bg-surface-gray-1 px-4 py-1 text-sm text-ink-gray-5"
@@ -53,7 +56,8 @@
         <Button
           class="w-full"
           :label="__('Load more')"
-          @click="controller.loadMore()"
+          :loading="loadingMore"
+          @click="loadMore"
         />
       </div>
     </div>
@@ -66,6 +70,7 @@
 <script setup lang="ts">
 import EmptyState from "@/components/EmptyState.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
+import { useNotificationStore } from "@/stores/notification";
 import { __ } from "@/translation";
 import { timeAgo } from "@/utils";
 import { Button, Dropdown, TabButtons } from "frappe-ui";
@@ -74,16 +79,22 @@ import { RouterLink } from "vue-router";
 import LucideBell from "~icons/lucide/bell";
 import { useTray } from "./tray";
 
-const { controller, groups, typeCounts, typeFilter, unreadOnly } = useTray();
+const { controller, groups, loadingMore, loadMore, typeCounts, typeFilter } =
+  useTray();
+const store = useNotificationStore();
 
 const READ_STATES = [
   { label: __("Unread"), value: "unread" },
   { label: __("All"), value: "all" },
 ];
-const readState = computed({
-  get: () => (unreadOnly.value ? "unread" : "all"),
-  set: (value) => (unreadOnly.value = value === "unread"),
-});
+// Every loaded row was read here, and the server still has more.
+const olderUnread = computed(
+  () =>
+    controller.hasNextPage &&
+    !controller.loading &&
+    !controller.error &&
+    controller.unreadCount > 0
+);
 
 const typeOptions = computed(() => [
   { label: __("All types"), onClick: () => (typeFilter.value = null) },
@@ -103,7 +114,7 @@ const empty = computed(() => {
       title: __("Could not load your notifications"),
       description: __("Check your connection and try again."),
     };
-  if (unreadOnly.value)
+  if (store.readFilter === "unread")
     return {
       title: __("You're all caught up"),
       description: __(

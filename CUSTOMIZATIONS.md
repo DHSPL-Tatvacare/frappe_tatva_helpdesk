@@ -67,7 +67,7 @@ install the app from the `prod` branch through `apps.json` in `frappe_tatva_conn
 | `desk/src/router/index.ts` | `/tasks`, drawn by `tatva/tasks/Tasks.vue` | Same |
 | `desk/src/pages/ticket/MobileTicketAgent.vue` (2) | The same Tasks tab, last | Same on a phone |
 | `desk/src/types.ts` (2) | `TicketTab` gains `tasks` | The tab's key, which a notice's `#tasks` opens |
-| `desk/src/stores/notification.ts` | A bell row whose source is a ticket task opens its ticket at `#tasks`; the feed's page is 50 | A reminder lands on the task, not on the conversation; the page is the CRM bell's |
+| `desk/src/stores/notification.ts` | A bell row whose source is a ticket task opens its ticket at `#tasks`; the feed's page is 50, it opens on Unread and keeps the read state chosen | A reminder lands on the task, not on the conversation; the page is the CRM bell's |
 | `desk/src/components/notifications/Notifications.vue`, `desk/src/pages/MobileNotifications.vue` | Both draw `tatva/notifications/NotificationList.vue` in place of upstream's `NotificationPanel`; upstream's `NotificationFilters.vue` is left in place, unused | One person uses both apps, so the bell reads the same in each; upstream's type menu listed four fixed types and none of our notices |
 | `desk/src/components/layouts/SettingsLayoutBase.vue` | The back button's icon is `lucide-chevron-left` | Upstream's `chevron-left` is a name frappe-ui 1.0 does not draw, so no settings sub-page showed a back arrow; drop this once upstream fixes it |
 | `desk/src/components/Settings/settingsModal.ts` | Notifications under My settings, drawn by `tatva/notifications/NotificationSettings.vue` | An agent who never opens the CRM picks their own notices, channels and reminder times |

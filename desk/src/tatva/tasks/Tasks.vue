@@ -16,7 +16,7 @@
       :key="editing.name"
       v-model:open="dialogOpen"
       :ticket-id="editing.ticket"
-      :ticket-title="titleOf('HD Ticket', editing.ticket)"
+      :ticket-title="editing.ticket_title"
       :task="editing"
       :type-filters="typeFilters"
       @saved="listViewRef?.reload()"
@@ -80,20 +80,43 @@ const options = computed(() => ({
   },
 }));
 
-const editing = ref<(TicketTask & { ticket: string }) | null>(null);
+type OpenTask = TicketTask & { ticket: string; ticket_title: string };
+const editing = ref<OpenTask | null>(null);
 const dialogOpen = ref(false);
 const typeFilters = ref<unknown>();
+let asked = "";
 async function openTask(name: string) {
-  const row = listViewRef.value?.list?.data?.data?.find(
-    (task: { name: string }) => task.name === name
-  );
-  if (!row) return;
+  asked = name;
+  let task: OpenTask;
+  try {
+    // The saved task, never the row: a row holds only the columns on show, and a save would blank the rest.
+    [task] = await call("frappe.client.get_list", {
+      doctype: TASK,
+      filters: { name },
+      fields: [
+        "name",
+        "ticket",
+        "ticket.subject as ticket_title",
+        "task_type",
+        "task_type.label as type_label",
+        "due_date",
+        "notes",
+        "assigned_to",
+        "status",
+      ],
+    });
+    if (!task) throw new Error(__("This task is no longer here"));
+  } catch (e) {
+    toast.error(errorOf(e, __("Could not open the task")));
+    return;
+  }
+  if (asked !== name) return;
   typeFilters.value = undefined;
-  editing.value = { ...row, type_label: titleOf(TASK_TYPE, row.task_type) };
+  editing.value = task;
   await nextTick();
   dialogOpen.value = true;
   // Only this ticket's pickers: `useTicket` would load the whole ticket.
-  call("tatva_connect.helpdesk.pickers.ticket_pickers", { name: row.ticket })
+  call("tatva_connect.helpdesk.pickers.ticket_pickers", { name: task.ticket })
     .then((pickers: { task_type: unknown }) => {
       if (editing.value?.name === name) typeFilters.value = pickers.task_type;
     })

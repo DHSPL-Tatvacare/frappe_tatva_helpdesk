@@ -15,12 +15,14 @@ export const useNotificationStore = defineStore("notification", () => {
     appName: "helpdesk",
     currentUser: authStore.userId,
     socket: $socket,
-    pageLength: 50, // TATVA: the CRM bell's page
+    // TATVA: the CRM bell's page, opening on Unread
+    pageLength: 50,
+    filters: { read: 0 },
   });
 
   const unread = computed(() => controller.unreadCount);
 
-  const readFilter = ref<"all" | "unread">("all");
+  const readFilter = ref<"all" | "unread">("unread"); // TATVA: as the CRM's bell opens
   // a Notification Log `type`; empty for all categories
   const category = ref("");
 
@@ -32,7 +34,7 @@ export const useNotificationStore = defineStore("notification", () => {
 
   // the filters also scope the bell's unread count, so drop them on leaving
   function resetFilters() {
-    readFilter.value = "all";
+    // TATVA: the read state stays as chosen, as in the CRM; it never changes that count
     category.value = "";
   }
 

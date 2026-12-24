@@ -26,8 +26,8 @@
             v-if="controller.unreadCount"
             variant="ghost"
             size="sm"
-            :tooltip="unreadOnly ? __('Clear all') : __('Mark all as read')"
-            :aria-label="unreadOnly ? __('Clear all') : __('Mark all as read')"
+            :tooltip="markAllLabel"
+            :aria-label="markAllLabel"
             :icon="LucideCheckCheck"
             @click="controller.markAllAsRead()"
           />
@@ -52,16 +52,21 @@ import { useSidebarStore } from "@/stores/sidebar";
 import { __ } from "@/translation";
 import { onClickOutside, useEventListener } from "@vueuse/core";
 import { Badge, Button } from "frappe-ui";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import LucideCheckCheck from "~icons/lucide/check-check";
 import LucideX from "~icons/lucide/x";
 import NotificationList from "@/tatva/notifications/NotificationList.vue"; // TATVA
-import { unreadOnly } from "@/tatva/notifications/tray"; // TATVA
 
 const notificationStore = useNotificationStore();
 const controller = notificationStore.controller;
 const sidebarStore = useSidebarStore();
 const target = ref(null);
+// TATVA: on Unread, reading them all empties the panel, as the CRM words it
+const markAllLabel = computed(() =>
+  notificationStore.readFilter === "unread"
+    ? __("Clear all")
+    : __("Mark all as read")
+);
 
 // An open menu makes the page inert, so its dismiss click lands outside the
 // panel; the menu is gone by click time, so note it on pointerdown.
