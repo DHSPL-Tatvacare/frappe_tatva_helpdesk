@@ -37,6 +37,7 @@ export interface NotificationSettingsData {
   push: Toggle & { wanted: boolean }; // wanted: across every app's notices, for the one registration this browser holds
   grid: Notice[];
   lead: LeadTime;
+  moving_lead: LeadTime;
   waiting_lead: LeadTime | null;
 }
 
