@@ -221,6 +221,13 @@ const reminders = computed(() =>
       hint: __("How early you hear before a task falls due."),
     },
     {
+      time: data.value?.moving_lead,
+      label: __("Work moving soon"),
+      hint: __(
+        "How early you hear before an unworked ticket moves to someone else."
+      ),
+    },
+    {
       time: data.value?.waiting_lead,
       label: __("Work waiting"),
       hint: __(
