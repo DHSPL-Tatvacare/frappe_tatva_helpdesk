@@ -7,9 +7,10 @@
         <div class="flex min-w-0 flex-col gap-1 text-start">
           <slot name="title">
             <div v-if="backLabel" class="flex min-w-0 items-center gap-2">
+              <!-- TATVA: frappe-ui draws only `lucide-` names; upstream's bare name shows no arrow -->
               <Button
                 variant="ghost"
-                icon-left="chevron-left"
+                icon-left="lucide-chevron-left"
                 :label="backLabel"
                 size="md"
                 @click="onBack"
