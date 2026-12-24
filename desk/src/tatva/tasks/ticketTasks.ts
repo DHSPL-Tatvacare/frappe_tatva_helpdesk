@@ -1,6 +1,7 @@
-// What the Tasks tab and its dialog share: the doctype, a task as listed, and a due time between the site's zone and the agent's.
+// What the Tasks tab, its dialog and the Tasks page share: the doctype, a task as listed, and a due time between the site's zone and the agent's.
 import { __ } from "@/translation";
 import type { TabObject } from "@/types";
+import { dateFormat, getDateFormat } from "@/utils";
 import { dayjsLocal } from "frappe-ui";
 import TaskIcon from "~icons/lucide/list-checks";
 
@@ -27,6 +28,14 @@ export interface TicketTask {
 }
 
 const STORED = "YYYY-MM-DD HH:mm:ss";
+
+export const at = (stored: string) =>
+  dateFormat(stored, `${getDateFormat()} HH:mm`);
+// `now` is the caller's ticking clock, so a task turns overdue while the page stays open.
+export const isOverdue = (
+  task: Pick<TicketTask, "status" | "due_date">,
+  now: Date
+) => task.status === OPEN && dayjsLocal(task.due_date).isBefore(now);
 
 // DateTimePicker shows the text it is given and emits the site's time, so only what it shows is converted.
 export const toPicker = (stored: string) =>

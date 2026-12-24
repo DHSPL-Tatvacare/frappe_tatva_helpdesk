@@ -130,6 +130,12 @@ const portalRoutes = [
     name: "CallLogs",
     component: () => import("@/pages/call-logs/CallLogs.vue"),
   },
+  // TATVA: every ticket task the agent may see
+  {
+    path: "/tasks",
+    name: "TicketTasks",
+    component: () => import("@/tatva/tasks/Tasks.vue"),
+  },
 
   // Customer Portal Routes
   {

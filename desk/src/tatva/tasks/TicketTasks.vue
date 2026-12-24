@@ -89,7 +89,7 @@
                 >
                   <span>{{ whenOf(task) }}</span>
                   <Badge
-                    v-if="isOverdue(task)"
+                    v-if="isOverdue(task, now)"
                     theme="red"
                     :label="__('Overdue')"
                   />
@@ -132,13 +132,11 @@ import UserAvatar from "@/components/UserAvatar.vue";
 import { globalStore } from "@/stores/globalStore";
 import { useUserStore } from "@/stores/user";
 import { __ } from "@/translation";
-import { dateFormat, getDateFormat } from "@/utils";
 import { useNow } from "@vueuse/core";
 import {
   Badge,
   Button,
   createListResource,
-  dayjsLocal,
   Dropdown,
   Skeleton,
   toast,
@@ -148,9 +146,11 @@ import { computed, ref } from "vue";
 import TaskIcon from "~icons/lucide/list-checks";
 import TaskDialog from "./TaskDialog.vue";
 import {
+  at,
   CANCELED,
   DONE,
   errorOf,
+  isOverdue,
   OPEN,
   TASK,
   type TicketTask,
@@ -195,16 +195,12 @@ const groups = computed(() => {
 });
 
 const nameOf = (task: TicketTask) => task.type_label || task.task_type;
-const at = (stored: string) => dateFormat(stored, `${getDateFormat()} HH:mm`);
 const whenOf = (task: TicketTask) =>
   task.status === DONE && task.completed_on
     ? __("Done {0}", [at(task.completed_on)])
     : __("Due {0}", [at(task.due_date)]);
 
-// The clock ticks each minute, so a task turns overdue while the tab stays open.
 const now = useNow({ interval: 60_000 });
-const isOverdue = (task: TicketTask) =>
-  task.status === OPEN && dayjsLocal(task.due_date).isBefore(now.value);
 
 const dialogOpen = ref(false);
 const editing = ref<TicketTask | null>(null);

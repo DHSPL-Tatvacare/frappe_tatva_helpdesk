@@ -6,6 +6,7 @@ import LucideLayoutDashboard from "~icons/lucide/layout-dashboard";
 import { OrganizationsIcon } from "../icons";
 import PhoneIcon from "../icons/PhoneIcon.vue";
 import LucideHome from "~icons/lucide/home";
+import LucideListChecks from "~icons/lucide/list-checks"; // TATVA: ticket tasks
 import { __ } from "@/translation";
 
 /**
@@ -29,6 +30,12 @@ export const agentPortalSidebarOptions = [
     label: __("Tickets"),
     icon: LucideTicket,
     to: "TicketsAgent",
+  },
+  // TATVA: every ticket task the agent may see
+  {
+    label: __("Tasks"),
+    icon: LucideListChecks,
+    to: "TicketTasks",
   },
   {
     label: __("Knowledge Base"),
