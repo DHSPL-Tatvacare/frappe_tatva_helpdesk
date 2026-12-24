@@ -332,6 +332,7 @@ export type TicketTab =
   | "comment"
   | "details"
   | "call"
+  | "tasks" // TATVA: ticket tasks
   | "analytics";
 
 export interface TabObject {

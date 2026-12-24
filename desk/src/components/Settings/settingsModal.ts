@@ -33,6 +33,8 @@ import SettingsGear from "~icons/lucide/settings";
 import ZapIcon from "~icons/lucide/zap";
 import ProfilePage from "./Profile/ProfilePage.vue";
 import Preferences from "./Preferences/Preferences.vue";
+import LucideBell from "~icons/lucide/bell"; // TATVA
+import NotificationSettings from "@/tatva/notifications/NotificationSettings.vue"; // TATVA
 import CloudPanel from "./CloudSettings/CloudPanel.vue";
 import { isCloudSettingsAvailable } from "@/composables/fc";
 import type { CloudSettingsPanel } from "@frappe/cloud-sdk";
@@ -72,6 +74,12 @@ export const tabs = computed(() => {
           label: __("Preferences"),
           icon: markRaw(SlidersIcon),
           component: markRaw(Preferences),
+        },
+        // TATVA: which notices reach the agent, and how
+        {
+          label: __("Notifications"),
+          icon: markRaw(LucideBell),
+          component: markRaw(NotificationSettings),
         },
       ],
     },

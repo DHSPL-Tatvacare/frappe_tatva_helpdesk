@@ -9,6 +9,7 @@
 import { Dialogs } from "@/components/dialogs";
 import { useConfigStore } from "@/stores/config";
 import { globalStore } from "@/stores/globalStore";
+import { startPush } from "@/tatva/notifications/push"; // TATVA
 import { startTicketRooms } from "@/tatva/ticketRooms"; // TATVA
 import { useFavicon } from "@vueuse/core";
 import {
@@ -56,6 +57,7 @@ onMounted(() => {
         c && import(/* @vite-ignore */ c.url).then((m) => m.start(c, $socket))
     )
     .catch(() => {});
+  startPush(); // TATVA: this browser registers for push once the agent wants it
   !isCustomerPortal.value && setConfig("localTimezone", window.timezone?.user);
   setConfig("systemTimezone", window.timezone?.system || null);
 });

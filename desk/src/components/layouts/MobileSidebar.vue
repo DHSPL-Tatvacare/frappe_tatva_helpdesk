@@ -27,6 +27,8 @@
       </TransitionChild>
     </Dialog>
   </TransitionRoot>
+  <!-- TATVA: the agent's notification settings, which a phone has no settings window for -->
+  <NotificationSheet />
 </template>
 
 <script setup lang="ts">
@@ -48,6 +50,8 @@ import LucideSun from "~icons/lucide/sun";
 import { mobileSidebarOpened as sidebarOpened } from "@/composables/mobile";
 import { useApps } from "@/composables/useApps";
 import { docsMenuOptions } from "@/tatva/docsMenu"; // TATVA: our handbook in the menu
+import { notificationSheetOpen } from "@/tatva/notifications/notificationSettings"; // TATVA
+import NotificationSheet from "@/tatva/notifications/NotificationSheet.vue"; // TATVA
 import { __ } from "@/translation";
 import AppSidebar from "./AppSidebar.vue";
 import { useAgentStatusStore } from "@/stores/agentStatus";
@@ -111,6 +115,15 @@ const agentPortalDropdown = computed(() => [
     onClick: () => {
       const path = router.resolve({ name: "TicketsCustomer" });
       window.open(path.href);
+    },
+  },
+  // TATVA: the agent's own notification settings, in a sheet
+  {
+    label: __("Notifications"),
+    icon: "lucide-bell",
+    onClick: () => {
+      sidebarOpened.value = false;
+      notificationSheetOpen.value = true;
     },
   },
   // TATVA: Docs opens our own handbook (Tatva Platform Settings), none when unset; upstream's Support chat is not ours

@@ -1,4 +1,5 @@
 import { useAuthStore } from "@/stores/auth";
+import { TASK } from "@/tatva/tasks/ticketTasks"; // TATVA
 import { NotificationLog, useNotifications } from "@framework/ui";
 import { defineStore } from "pinia";
 import { computed, ref, watch } from "vue";
@@ -42,6 +43,8 @@ export const useNotificationStore = defineStore("notification", () => {
       name: "TicketAgent",
       params: { ticketId: n.document_name },
     };
+    // TATVA: a task notice opens the ticket's Tasks tab
+    if (n.source_doctype === TASK) return { ...route, hash: "#tasks" };
     if (n.source_doctype !== "Comment" || !n.source_name) return route;
     return {
       ...route,

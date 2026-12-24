@@ -26,6 +26,12 @@
       class="min-h-0 flex-1 flex-col overflow-auto data-[state=active]:flex"
     >
       <TicketAnalyticsTab v-if="tab.value === 'analytics'" />
+      <!-- TATVA: the ticket's tasks -->
+      <TicketTasks
+        v-else-if="tab.value === 'tasks' && ticket.doc?.name"
+        :key="ticket.doc.name"
+        :ticket-id="String(ticket.doc.name)"
+      />
       <TicketTimeline
         v-else
         :ticket-id="String(ticket.doc?.name)"
@@ -60,6 +66,8 @@ import TicketCallActions from "@/components/ticket/TicketCallActions.vue";
 import { useActiveTabManager } from "@/composables/useActiveTabManager";
 import { reloadTicketFeed } from "@/composables/useTicket";
 import { useTelephonyStore } from "@/stores/telephony";
+import { ticketTasksTab } from "@/tatva/tasks/ticketTasks"; // TATVA: ticket tasks
+import TicketTasks from "@/tatva/tasks/TicketTasks.vue"; // TATVA: ticket tasks
 import { TabObject, TicketSymbol } from "@/types";
 import { TabList, TabPanel, TabTrigger, Tabs } from "frappe-ui";
 import { storeToRefs } from "pinia";
@@ -101,6 +109,7 @@ const tabs: ComputedRef<TabObject[]> = computed(() => {
       iconLeft: PhoneIcon,
     });
   }
+  _tabs.push(ticketTasksTab()); // TATVA: ticket tasks
   _tabs.push({
     value: "analytics",
     label: "Analytics",

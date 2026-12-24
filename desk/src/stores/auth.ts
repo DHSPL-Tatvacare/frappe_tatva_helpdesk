@@ -76,9 +76,14 @@ export const useAuthStore = defineStore("auth", () => {
     // TATVA: an agent checked in Active is asked whether to set Unavailable first, as the CRM asks
     logoutWithCheckout(() => {
       user.value = null;
-      call(URI_LOGOUT).then(() => {
-        window.location.href = LOGIN_PAGE;
-      });
+      // TATVA: this browser forgets the agent's push while the session still stands; nothing here can stop the logout
+      import("@/tatva/notifications/push")
+        .then((push) => push.forgetThisDevice())
+        .catch(() => {})
+        .then(() => call(URI_LOGOUT))
+        .then(() => {
+          window.location.href = LOGIN_PAGE;
+        });
     });
   }
 

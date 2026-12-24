@@ -6,6 +6,7 @@ import { watch, type Ref } from "vue";
 export interface TicketPickers {
   filters: Record<string, Record<string, unknown>>;
   titles: Record<string, string>;
+  task_type: Record<string, unknown>; // the task types this ticket offers
 }
 
 // Per ticket and field, the filters last handed out: a reload with the same content returns the same object, so no picker refetches.

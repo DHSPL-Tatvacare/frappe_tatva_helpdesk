@@ -62,6 +62,14 @@ install the app from the `prod` branch through `apps.json` in `frappe_tatva_conn
 | `desk/src/components/view-controls/QuickFilterField.vue` | A Link field with a `link_query` uses `components/frappe-ui/Link.vue` with that query | The framework Link cannot send a query; the quick filter offers each label once |
 | `desk/src/components/command-palette/CommandPalette.vue` | `watch(depth)` also sets the list's `scrollTop` to 0 | A drill-down opened from a scrolled list kept the old scroll, so its first rows sat above the fold |
 | `desk/src/components/command-palette/CommandPalette.vue` | `watch(groups)` follows only a row the person chose, and `watch(query)` forgets it | Late ticket hits landed above "Search for…", which was remembered just because it was first while typing, so Enter ran advanced search instead of opening the ticket found |
+| `desk/src/components/ticket-agent/TicketActivityPanel.vue` | A Tasks tab before Analytics, drawn by `tatva/tasks/TicketTasks.vue` | A ticket's own tasks, each with a type, a due time, notes and one agent |
+| `desk/src/pages/ticket/MobileTicketAgent.vue` (2) | The same Tasks tab, last | Same on a phone |
+| `desk/src/types.ts` (2) | `TicketTab` gains `tasks` | The tab's key, which a notice's `#tasks` opens |
+| `desk/src/stores/notification.ts` | A bell row whose source is a ticket task opens its ticket at `#tasks` | A reminder lands on the task, not on the conversation |
+| `desk/src/components/Settings/settingsModal.ts` | Notifications under My settings, drawn by `tatva/notifications/NotificationSettings.vue` | An agent who never opens the CRM picks their own notices, channels and reminder times |
+| `desk/src/App.vue` (3) | `onMounted` calls `startPush` from `tatva/notifications/push.ts` | This browser registers for push once the agent wants it; a portal customer gets no push layer, and without tatva_connect the call fails and nothing runs |
+| `desk/src/stores/auth.ts` (2) | Logout first forgets this browser's push (lazy import, at most 2 s, errors caught) | A shared browser stops getting the last agent's alerts, as the CRM's logout does |
+| `desk/src/components/layouts/MobileSidebar.vue` (2) | A Notifications item for agents, opening `tatva/notifications/NotificationSheet.vue` | Upstream has no settings window on a phone, and a phone is where push matters most |
 | `helpdesk/extends/comment.py` | A comment carrying the server-side flag `ticket_comment_authorised` is accepted from a non-agent | The partner API checks its caller and the ticket's line first; upstream refused every partner comment |
 
 ## Upstream files we removed
@@ -106,6 +114,15 @@ install the app from the `prod` branch through `apps.json` in `frappe_tatva_conn
 | `desk/src/tatva/record_actions/RecordActionSearch.vue` | A server-searched field (a person, a parent issue), shaped like `components/frappe-ui/Link.vue`; reads only once opened |
 | `desk/src/tatva/record_actions/RecordActionTags.vue` | A many-valued field on frappe-ui's MultiSelect, with the typed value as a new one where allowed |
 | `desk/src/tatva/record_actions/RecordActionLinks.vue` | A record's links as sidebar sections, each card read live (key, status, title, owner, priority, updated) |
+| `desk/src/tatva/tasks/ticketTasks.ts` | What the Tasks tab and its dialog share: the doctypes, a listed task's shape, and a due time between the site's zone and the agent's |
+| `desk/src/tatva/tasks/TicketTasks.vue` | A ticket's Tasks tab: open tasks by due date, then finished ones; Done in one tap, and edit, cancel, reopen and delete from a menu |
+| `desk/src/tatva/tasks/TaskDialog.vue` | One task's form, a dialog on desktop and a bottom sheet on a phone; its types are the ones the server offers for the ticket's business line |
+| `desk/src/tatva/notifications/push.ts` | Helpdesk's hold on the ONE push layer tatva_connect serves (`public/js/push.js`), the same file the CRM loads; names no Firebase |
+| `desk/src/tatva/notifications/notificationSettings.ts` | The agent's notification settings, one resource the settings page and push share |
+| `desk/src/tatva/notifications/NotificationPreferences.vue` | The channels, this device's push, each notice against bell, email and push, and the reminder times |
+| `desk/src/tatva/notifications/NotificationSettings.vue` | Those preferences in the settings window |
+| `desk/src/tatva/notifications/NotificationSheet.vue` | Those preferences in a bottom sheet on a phone |
+| `desk/src/tatva/notifications/ToggleRow.vue` | One labelled switch of that page |
 
 New code goes in `desk/src/tatva/` and is listed here when it is added.
 

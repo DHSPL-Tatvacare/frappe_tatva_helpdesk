@@ -160,6 +160,12 @@
                 <TicketDetailsTab hide-header class="min-h-0 flex-1" />
               </div>
 
+              <!-- TATVA: the ticket's tasks -->
+              <TicketTasks
+                v-else-if="tab.value === 'tasks'"
+                :ticket-id="String(ticket.doc.name)"
+              />
+
               <!-- Rest Activities -->
               <TicketTimeline
                 v-else
@@ -286,6 +292,8 @@ import { useScreenSize } from "@/composables/screen";
 import { applyDependencies } from "@/tatva/fieldDependencies"; // TATVA: field dependencies on an open ticket
 import TicketDetailsTab from "@/components/ticket-agent/TicketDetailsTab.vue"; // TATVA: mobile shows the desktop panel
 import RecordActionsButton from "@/tatva/record_actions/RecordActionsButton.vue"; // TATVA: record actions
+import { ticketTasksTab } from "@/tatva/tasks/ticketTasks"; // TATVA: ticket tasks
+import TicketTasks from "@/tatva/tasks/TicketTasks.vue"; // TATVA: ticket tasks
 import { useActiveTabManager } from "@/composables/useActiveTabManager";
 import {
   reloadTicket,
@@ -493,6 +501,7 @@ const tabs: ComputedRef<TabObject[]> = computed(() => {
       iconLeft: PhoneIcon,
     });
   }
+  _tabs.push(ticketTasksTab()); // TATVA: ticket tasks
   return _tabs;
 });
 
