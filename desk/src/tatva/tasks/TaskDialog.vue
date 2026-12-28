@@ -2,18 +2,25 @@
 <template>
   <DefineBody>
     <div class="flex flex-col gap-4">
-      <RouterLink
+      <div
         v-if="ticketTitle"
-        class="flex min-h-7 items-center gap-1.5 text-base text-ink-gray-7 hover:text-ink-gray-9 max-sm:min-h-11"
-        :to="{
-          name: 'TicketAgent',
-          params: { ticketId },
-          hash: `#${ticketTasksTab().value}`,
-        }"
+        class="flex min-h-7 items-center justify-between gap-3 text-base max-sm:min-h-11"
       >
-        <span class="min-w-0 truncate">#{{ ticketId }} {{ ticketTitle }}</span>
-        <ArrowUpRightIcon class="size-4 shrink-0 text-ink-gray-5" />
-      </RouterLink>
+        <span class="min-w-0 truncate text-ink-gray-7">
+          #{{ ticketId }} {{ ticketTitle }}
+        </span>
+        <RouterLink
+          class="flex shrink-0 items-center gap-1 font-medium text-ink-gray-9 underline underline-offset-2 max-sm:min-h-11"
+          :to="{
+            name: 'TicketAgent',
+            params: { ticketId },
+            hash: `#${ticketTasksTab().value}`,
+          }"
+        >
+          {{ __("Go to ticket") }}
+          <ArrowUpRightIcon class="size-4" />
+        </RouterLink>
+      </div>
       <Combobox
         v-model="values.task_type"
         trigger="button"
@@ -210,6 +217,8 @@ function pickDue(stored: string) {
     stored && !values.due_date ? firstPick(stored) : stored || "";
 }
 
+// What the form opened with, so an edit sends only what the agent changed and a colleague's newer change stays.
+let loaded = { ...values };
 function fill() {
   const { task } = props;
   error.value = "";
@@ -218,6 +227,7 @@ function fill() {
   values.assigned_to = task?.assigned_to || null;
   values.notes = task?.notes || "";
   values.status = task?.status || OPEN;
+  loaded = { ...values };
 }
 
 watch(
@@ -254,17 +264,25 @@ watch(
 );
 
 function save() {
+  const changed = Object.fromEntries(
+    Object.entries(values).filter(
+      ([field, value]) => value !== loaded[field as keyof typeof loaded]
+    )
+  );
+  if (props.task && !Object.keys(changed).length) {
+    open.value = false;
+    return;
+  }
   saving.value = true;
   error.value = "";
-  const fields = { ...values };
   const request = props.task
     ? call("frappe.client.set_value", {
         doctype: TASK,
         name: props.task.name,
-        fieldname: fields,
+        fieldname: changed,
       })
     : call("frappe.client.insert", {
-        doc: { doctype: TASK, ticket: props.ticketId, ...fields },
+        doc: { doctype: TASK, ticket: props.ticketId, ...values },
       });
   request
     .then(() => {
