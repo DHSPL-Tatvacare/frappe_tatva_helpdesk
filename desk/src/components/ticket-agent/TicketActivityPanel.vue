@@ -18,6 +18,13 @@
         />
       </TabList>
       <TicketCallActions v-if="activeTab === 'call'" />
+      <!-- TATVA: a new ticket task, where Calls has its button -->
+      <Button
+        v-else-if="activeTab === 'tasks'"
+        icon-left="lucide-plus"
+        :label="__('New task')"
+        @click="ticketTasksRef[0]?.create()"
+      />
     </div>
     <TabPanel
       v-for="tab in tabs"
@@ -30,6 +37,7 @@
       <TicketTasks
         v-else-if="tab.value === 'tasks' && ticket.doc?.name"
         :key="ticket.doc.name"
+        ref="ticketTasksRef"
         :ticket-id="String(ticket.doc.name)"
       />
       <TicketTimeline
@@ -68,8 +76,9 @@ import { reloadTicketFeed } from "@/composables/useTicket";
 import { useTelephonyStore } from "@/stores/telephony";
 import { ticketTasksTab } from "@/tatva/tasks/ticketTasks"; // TATVA: ticket tasks
 import TicketTasks from "@/tatva/tasks/TicketTasks.vue"; // TATVA: ticket tasks
+import { __ } from "@/translation"; // TATVA: ticket tasks
 import { TabObject, TicketSymbol } from "@/types";
-import { TabList, TabPanel, TabTrigger, Tabs } from "frappe-ui";
+import { Button, TabList, TabPanel, TabTrigger, Tabs } from "frappe-ui";
 import { storeToRefs } from "pinia";
 import { computed, ComputedRef, inject, ref } from "vue";
 import LucideChartNoAxesColumn from "~icons/lucide/chart-no-axes-column";
@@ -80,6 +89,7 @@ const ticket = inject(TicketSymbol)!;
 const communicationAreaRef = ref<InstanceType<typeof CommunicationArea> | null>(
   null
 );
+const ticketTasksRef = ref<InstanceType<typeof TicketTasks>[]>([]); // TATVA: ticket tasks
 const telephonyStore = useTelephonyStore();
 const { isCallingEnabled } = storeToRefs(telephonyStore);
 

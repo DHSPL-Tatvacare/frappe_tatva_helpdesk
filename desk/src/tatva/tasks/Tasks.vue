@@ -5,6 +5,15 @@
       <template #left-header>
         <div class="text-lg-medium text-ink-gray-9">{{ __("Tasks") }}</div>
       </template>
+      <template #right-header>
+        <Button
+          :label="__('Create')"
+          theme="gray"
+          variant="solid"
+          icon-left="lucide-plus"
+          @click="newTask"
+        />
+      </template>
     </LayoutHeader>
     <ListViewBuilder
       ref="listViewRef"
@@ -12,11 +21,10 @@
       @row-click="openTask"
     />
     <TaskDialog
-      v-if="editing"
-      :key="editing.name"
       v-model:open="dialogOpen"
-      :ticket-id="editing.ticket"
-      :ticket-title="editing.ticket_title"
+      v-model:ticket-id="ticketId"
+      :pick-ticket="!editing"
+      :ticket-title="editing?.ticket_title"
       :task="editing"
       :type-filters="typeFilters"
       @saved="listViewRef?.reload()"
@@ -29,8 +37,8 @@ import { LayoutHeader, ListViewBuilder } from "@/components";
 import { useUserStore } from "@/stores/user";
 import { cellText } from "@/tatva/listTitles";
 import { __ } from "@/translation";
-import { Avatar, Badge, call, toast, usePageMeta } from "frappe-ui";
-import { computed, h, nextTick, ref } from "vue";
+import { Avatar, Badge, Button, call, toast, usePageMeta } from "frappe-ui";
+import { computed, h, ref, watch } from "vue";
 import TaskIcon from "~icons/lucide/list-checks";
 import TaskDialog from "./TaskDialog.vue";
 import { at, errorOf, TASK, TASK_TYPE, type TicketTask } from "./ticketTasks";
@@ -54,7 +62,7 @@ const options = computed(() => ({
   emptyState: {
     title: __("No tasks found"),
     icon: h(TaskIcon, { class: "h-10 w-10" }),
-    description: __("Tasks are added from a ticket's Tasks tab."),
+    description: __("Create one here, or from a ticket's Tasks tab."),
   },
   columnConfig: {
     task_type: { custom: ({ item }: any) => text(titleOf(TASK_TYPE, item)) },
@@ -83,8 +91,31 @@ const options = computed(() => ({
 type OpenTask = TicketTask & { ticket: string; ticket_title: string };
 const editing = ref<OpenTask | null>(null);
 const dialogOpen = ref(false);
+const ticketId = ref("");
 const typeFilters = ref<unknown>();
 let asked = "";
+
+function newTask() {
+  asked = "";
+  editing.value = null;
+  ticketId.value = "";
+  dialogOpen.value = true;
+}
+
+// The types the dialog's ticket offers, asked each time it opens or its ticket is picked. Only its pickers: `useTicket` would load the whole ticket.
+const PICKERS = "tatva_connect.helpdesk.pickers.ticket_pickers";
+watch([dialogOpen, ticketId], async ([isOpen, name]) => {
+  if (!isOpen) return;
+  typeFilters.value = undefined;
+  if (!name) return;
+  try {
+    const pickers = await call(PICKERS, { name });
+    if (ticketId.value === name) typeFilters.value = pickers.task_type;
+  } catch (e) {
+    toast.error(errorOf(e, __("Could not load task types")));
+  }
+});
+
 async function openTask(name: string) {
   asked = name;
   let task: OpenTask;
@@ -111,18 +142,9 @@ async function openTask(name: string) {
     return;
   }
   if (asked !== name) return;
-  typeFilters.value = undefined;
   editing.value = task;
-  await nextTick();
+  ticketId.value = String(task.ticket);
   dialogOpen.value = true;
-  // Only this ticket's pickers: `useTicket` would load the whole ticket.
-  call("tatva_connect.helpdesk.pickers.ticket_pickers", { name: task.ticket })
-    .then((pickers: { task_type: unknown }) => {
-      if (editing.value?.name === name) typeFilters.value = pickers.task_type;
-    })
-    .catch((e: unknown) =>
-      toast.error(errorOf(e, __("Could not load task types")))
-    );
 }
 
 usePageMeta(() => ({ title: __("Tasks") }));

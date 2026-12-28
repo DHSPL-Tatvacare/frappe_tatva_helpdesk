@@ -21,6 +21,17 @@
           <ArrowUpRightIcon class="size-4" />
         </RouterLink>
       </div>
+      <Link
+        v-if="pickTicket"
+        v-model="ticketId"
+        doctype="HD Ticket"
+        variant="outline"
+        required
+        show-description
+        :label="__('Ticket')"
+        :placeholder="__('Select a ticket')"
+        :filters="LIVE_TICKETS"
+      />
       <Combobox
         v-model="values.task_type"
         trigger="button"
@@ -29,6 +40,7 @@
         :label="__('Type')"
         :placeholder="__('Select a type')"
         :options="typeOptions"
+        :disabled="pickTicket && (!typeFilters || types.list.loading)"
         :loading="types.list.loading"
         :empty-text="
           types.list.error
@@ -102,6 +114,7 @@
 </template>
 
 <script setup lang="ts">
+import { Link } from "@/components";
 import { useScreenSize } from "@/composables/screen";
 import { useAgentStore } from "@/stores/agent";
 import { useAuthStore } from "@/stores/auth";
@@ -134,15 +147,19 @@ import {
   type TicketTask,
 } from "./ticketTasks";
 
-// `typeFilters` is the server's own answer for the ticket's line (ticket_pickers); `ticketTitle` shows a link to the ticket, for a page outside it.
+// `typeFilters` is the server's own answer for the ticket's line (ticket_pickers); `ticketTitle` shows a link to the ticket, for a page outside it; `pickTicket` asks which ticket a new task is for.
 const props = defineProps<{
-  ticketId: string;
   task: TicketTask | null;
   typeFilters?: unknown;
   ticketTitle?: string;
+  pickTicket?: boolean;
 }>();
 const emit = defineEmits<{ saved: [] }>();
 const open = defineModel<boolean>("open", { default: false });
+const ticketId = defineModel<string>("ticketId", { required: true });
+
+// A merged ticket is closed for good; its tasks live on the one it merged into.
+const LIVE_TICKETS = { is_merged: 0 };
 
 // The body and submit are written once and shown in a Dialog, or a BottomSheet on a phone.
 const [DefineBody, ReuseBody] = createReusableTemplate();
@@ -205,6 +222,7 @@ const agentOptions = computed(() =>
 const ready = computed(
   () =>
     !!(
+      ticketId.value &&
       values.task_type &&
       values.due_date &&
       values.assigned_to &&
@@ -240,6 +258,10 @@ watch(
   },
   { immediate: true }
 );
+// Another ticket may offer other types.
+watch(ticketId, () => {
+  if (props.pickTicket) values.task_type = null;
+});
 // A new task starts with the agent who adds it, once the agent list says they are one.
 watch(
   [open, () => agentStore.dropdown],
@@ -282,7 +304,7 @@ function save() {
         fieldname: changed,
       })
     : call("frappe.client.insert", {
-        doc: { doctype: TASK, ticket: props.ticketId, ...values },
+        doc: { doctype: TASK, ticket: ticketId.value, ...values },
       });
   request
     .then(() => {

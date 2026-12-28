@@ -21,23 +21,8 @@
       :description="
         __('Add a task to plan the next step. Its assignee is reminded.')
       "
-      :actions="[
-        {
-          label: __('New task'),
-          iconLeft: 'lucide-plus',
-          onClick: () => edit(null),
-        },
-      ]"
     />
     <template v-else>
-      <div class="flex shrink-0 items-center px-3 pt-3 sm:px-5">
-        <Button
-          class="max-sm:!h-11 ms-auto"
-          icon-left="lucide-plus"
-          :label="__('New task')"
-          @click="edit(null)"
-        />
-      </div>
       <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-5">
         <section v-for="group in groups" :key="group.label" class="pt-3">
           <h3 class="pb-1 text-sm text-ink-gray-5">{{ group.label }}</h3>
@@ -211,6 +196,8 @@ function edit(task: TicketTask | null) {
   editing.value = task;
   dialogOpen.value = true;
 }
+// The New task button is on the page's tab row, as the Calls tab's is.
+defineExpose({ create: () => edit(null) });
 
 const busy = ref("");
 function setStatus(task: TicketTask, status: string) {
