@@ -1,27 +1,32 @@
 <!-- A ticket's Tasks tab: open tasks by due date, then finished ones; one tap marks a task done, a tap on its row opens it. -->
 <template>
-  <div class="relative flex min-h-0 flex-1 flex-col">
+  <div class="flex min-h-0 flex-1 flex-col">
+    <!-- the CRM's Tasks tab row: its name, and its button at the right -->
+    <div class="flex shrink-0 items-center gap-3 px-3 pt-4 sm:px-5">
+      <h2 class="min-w-0 truncate text-xl font-semibold text-ink-gray-8">
+        {{ __("Tasks") }}
+      </h2>
+      <Button
+        class="max-sm:!h-11 ms-auto shrink-0"
+        theme="gray"
+        variant="solid"
+        icon-left="lucide-plus"
+        :label="__('New task')"
+        @click="edit(null)"
+      />
+    </div>
     <div
       v-if="!tasks.data && !failed"
       class="flex flex-col gap-3 px-3 py-4 sm:px-5"
     >
       <Skeleton v-for="n in 3" :key="n" class="h-12 w-full rounded" />
     </div>
-    <EmptyState
-      v-else-if="failed"
-      :icon="TaskIcon"
-      :title="__('Could not load tasks')"
-      :description="failed"
-      :actions="[{ label: __('Try again'), onClick: () => tasks.reload() }]"
-    />
-    <EmptyState
-      v-else-if="!tasks.data.length"
-      :icon="TaskIcon"
-      :title="__('No tasks yet')"
-      :description="
-        __('Add a task to plan the next step. Its assignee is reminded.')
-      "
-    />
+    <div
+      v-else-if="failed || !tasks.data.length"
+      class="relative min-h-60 flex-1"
+    >
+      <EmptyState v-bind="empty" :icon="TaskIcon" />
+    </div>
     <template v-else>
       <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-5">
         <section v-for="group in groups" :key="group.label" class="pt-3">
@@ -171,6 +176,21 @@ const tasks = createListResource({
     (failed.value = errorOf(e, __("Something went wrong"))),
 });
 
+const empty = computed(() =>
+  failed.value
+    ? {
+        title: __("Could not load tasks"),
+        description: failed.value,
+        actions: [{ label: __("Try again"), onClick: () => tasks.reload() }],
+      }
+    : {
+        title: __("No tasks yet"),
+        description: __(
+          "Add a task to plan the next step. Its assignee is reminded."
+        ),
+      }
+);
+
 const groups = computed(() => {
   const rows: TicketTask[] = tasks.data || [];
   const finished = rows
@@ -196,8 +216,6 @@ function edit(task: TicketTask | null) {
   editing.value = task;
   dialogOpen.value = true;
 }
-// The New task button is on the page's tab row, as the Calls tab's is.
-defineExpose({ create: () => edit(null) });
 
 const busy = ref("");
 function setStatus(task: TicketTask, status: string) {

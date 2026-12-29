@@ -62,10 +62,10 @@ install the app from the `prod` branch through `apps.json` in `frappe_tatva_conn
 | `desk/src/components/view-controls/QuickFilterField.vue` | A Link field with a `link_query` uses `components/frappe-ui/Link.vue` with that query | The framework Link cannot send a query; the quick filter offers each label once |
 | `desk/src/components/command-palette/CommandPalette.vue` | `watch(depth)` also sets the list's `scrollTop` to 0 | A drill-down opened from a scrolled list kept the old scroll, so its first rows sat above the fold |
 | `desk/src/components/command-palette/CommandPalette.vue` | `watch(groups)` follows only a row the person chose, and `watch(query)` forgets it | Late ticket hits landed above "Search for…", which was remembered just because it was first while typing, so Enter ran advanced search instead of opening the ticket found |
-| `desk/src/components/ticket-agent/TicketActivityPanel.vue` | A Tasks tab before Analytics, drawn by `tatva/tasks/TicketTasks.vue`, with New task on the tab row where Calls has its button | A ticket's own tasks, each with a type, a due time, notes and one agent |
+| `desk/src/components/ticket-agent/TicketActivityPanel.vue` | A Tasks tab before Analytics, drawn by `tatva/tasks/TicketTasks.vue` | A ticket's own tasks, each with a type, a due time, notes and one agent |
 | `desk/src/components/layouts/layoutSettings.ts` | Tasks in the agent sidebar after Tickets; the phone menu and command palette read the same list | An agent sees their tasks across tickets |
 | `desk/src/router/index.ts` | `/tasks`, drawn by `tatva/tasks/Tasks.vue` | Same |
-| `desk/src/pages/ticket/MobileTicketAgent.vue` (2) | The same Tasks tab, last, and its New task button | Same on a phone |
+| `desk/src/pages/ticket/MobileTicketAgent.vue` (2) | The same Tasks tab, last | Same on a phone |
 | `desk/src/types.ts` (2) | `TicketTab` gains `tasks` | The tab's key, which a notice's `#tasks` opens |
 | `desk/src/stores/notification.ts` | A bell row whose source is a ticket task opens its ticket at `#tasks`; the feed's page is 50, it opens on Unread and keeps the read state chosen | A reminder lands on the task, not on the conversation; the page is the CRM bell's |
 | `desk/src/components/notifications/Notifications.vue`, `desk/src/pages/MobileNotifications.vue` | Both draw `tatva/notifications/NotificationList.vue` in place of upstream's `NotificationPanel`; upstream's `NotificationFilters.vue` is left in place, unused | One person uses both apps, so the bell reads the same in each; upstream's type menu listed four fixed types and none of our notices |
@@ -119,7 +119,7 @@ install the app from the `prod` branch through `apps.json` in `frappe_tatva_conn
 | `desk/src/tatva/record_actions/RecordActionTags.vue` | A many-valued field on frappe-ui's MultiSelect, with the typed value as a new one where allowed |
 | `desk/src/tatva/record_actions/RecordActionLinks.vue` | A record's links as sidebar sections, each card read live (key, status, title, owner, priority, updated) |
 | `desk/src/tatva/tasks/ticketTasks.ts` | What the Tasks tab, its dialog and the Tasks page share: the doctypes, a listed task's shape, and a due time between the site's zone and the agent's |
-| `desk/src/tatva/tasks/TicketTasks.vue` | A ticket's Tasks tab: open tasks by due date, then finished ones; Done in one tap, and edit, cancel, reopen and delete from a menu |
+| `desk/src/tatva/tasks/TicketTasks.vue` | A ticket's Tasks tab: its name and New task on a row of its own, as the CRM's; open tasks by due date, then finished ones; Done in one tap, and edit, cancel, reopen and delete from a menu |
 | `desk/src/tatva/tasks/TaskDialog.vue` | One task's form (with its status once saved), a dialog on desktop and a bottom sheet on a phone; its types are the ones the server offers for the ticket's business line |
 | `desk/src/tatva/tasks/Tasks.vue` | The Tasks page: every ticket task the agent may see, on Helpdesk's own `ListViewBuilder`; a click opens the task in `TaskDialog.vue`, which links to its ticket, and Create opens the same dialog with a ticket to pick |
 | `desk/src/tatva/notifications/push.ts` | Helpdesk's hold on the ONE push layer tatva_connect serves (`public/js/push.js`), the same file the CRM loads; names no Firebase |

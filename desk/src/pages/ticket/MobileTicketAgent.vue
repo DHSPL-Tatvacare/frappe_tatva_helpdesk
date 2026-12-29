@@ -119,17 +119,6 @@
               >
                 <TicketCallActions />
               </div>
-              <!-- TATVA: a new ticket task, where Calls has its button -->
-              <div
-                v-else-if="activeTab === 'tasks'"
-                class="flex items-center border-b border-outline-gray-1 pe-3"
-              >
-                <Button
-                  icon-left="lucide-plus"
-                  :label="__('New task')"
-                  @click="ticketTasksRef[0]?.create()"
-                />
-              </div>
             </div>
             <TabPanel
               v-for="tab in visibleTabs"
@@ -174,7 +163,6 @@
               <!-- TATVA: the ticket's tasks -->
               <TicketTasks
                 v-else-if="tab.value === 'tasks'"
-                ref="ticketTasksRef"
                 :ticket-id="String(ticket.doc.name)"
               />
 
@@ -337,7 +325,6 @@ const router = useRouter();
 const { $dialog } = globalStore();
 
 const timelineRef = ref<InstanceType<typeof TicketTimeline>[]>([]);
-const ticketTasksRef = ref<InstanceType<typeof TicketTasks>[]>([]); // TATVA: ticket tasks
 const communicationAreaRef = ref<InstanceType<typeof CommunicationArea> | null>(
   null
 );
